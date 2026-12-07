@@ -2,6 +2,7 @@ package ua.polodarb.gmsflags.presentation.feature.settings.backup
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,13 +16,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -120,10 +121,11 @@ internal fun BackupSheet(
                 BackupProgressCard()
             }
             state.message?.takeIf { it != R.string.backup_saved }?.let { BackupMessageCard(it) }
-            TextButton(
+            FilledTonalButton(
                 onClick = onDismiss,
                 enabled = !openingScreen && !state.busy,
                 modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(vertical = GmsSpacing.Large),
             ) {
                 Text(stringResource(R.string.settings_action_cancel))
             }

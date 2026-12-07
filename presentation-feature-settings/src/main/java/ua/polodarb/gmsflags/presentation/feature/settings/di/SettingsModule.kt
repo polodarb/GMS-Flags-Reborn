@@ -10,7 +10,7 @@ import ua.polodarb.gmsflags.presentation.feature.settings.ui.OverrideNoticeViewM
 
 val presentationFeatureSettingsModule = module {
     viewModel { SettingsViewModel(get(), get(), get(), get(), get(), get(), get()) }
-    viewModel { OverridesViewModel(get(), get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { OverridesViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { OverrideNoticeViewModel(get()) }
     viewModel { FaqViewModel(get(), get()) }
     viewModel { SendFeedbackViewModel(get(), get()) }

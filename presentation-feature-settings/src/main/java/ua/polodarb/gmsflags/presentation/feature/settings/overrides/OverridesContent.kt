@@ -12,6 +12,7 @@ import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material.icons.outlined.PlayCircle
@@ -84,6 +85,24 @@ internal fun OverridesContent(
                             trailing = if (state.busy) {
                                 { CircularProgressIndicator(modifier = Modifier.padding(8.dp)) }
                             } else null,
+                        )
+                        SettingsRow(
+                            title = stringResource(R.string.settings_restart_after_boot_title),
+                            description = stringResource(R.string.settings_restart_after_boot_description),
+                            icon = Icons.Outlined.RestartAlt,
+                            onClick = {
+                                onEvent(
+                                    OverridesEvent.RestartAfterBootToggled(!state.restartAfterBootEnabled),
+                                )
+                            },
+                            trailing = {
+                                Switch(
+                                    checked = state.restartAfterBootEnabled,
+                                    onCheckedChange = {
+                                        onEvent(OverridesEvent.RestartAfterBootToggled(it))
+                                    },
+                                )
+                            },
                         )
                     }
                 }

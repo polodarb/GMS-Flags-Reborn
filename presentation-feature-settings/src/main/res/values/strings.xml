@@ -68,6 +68,8 @@
     <string name="settings_brand_name" translatable="false">GMS Flags</string>
     <string name="settings_brand_generation" translatable="false">2</string>
     <string name="settings_diagnostics_section">Privacy</string>
+    <string name="settings_restart_after_boot_title">Restart apps after reboot</string>
+    <string name="settings_restart_after_boot_description">Once unlocked, restart apps that started without your overrides so they apply. Open apps such as the keyboard may close for a moment</string>
     <string name="settings_analytics_title">Usage &amp; diagnostics</string>
     <string name="settings_analytics_description">Share anonymous diagnostics to help improve the app.</string>
     <string name="settings_privacy_policy">Privacy policy</string>

@@ -24,6 +24,8 @@ internal class RootHookDiagnosticsDataSource(
 private fun HookDiagnosticSnapshotParcel.toDomain() = HookDiagnosticRecord(
     androidPackageName = androidPackageName,
     currentOverrideCount = currentOverrideCount,
+    livePid = livePid.takeIf { it > 0 },
+    overridesPaused = overridesPaused,
     compatibilityWarnings = compatibilityWarnings.mapNotNullTo(mutableSetOf()) { warning ->
         when (warning) {
             HookDiagnosticContract.COMPATIBILITY_WARNING_PAIRIP_CORE ->
@@ -46,6 +48,7 @@ private fun HookDiagnosticSnapshotParcel.toDomain() = HookDiagnosticRecord(
                 else -> HookSessionState.Started
             },
             error = error,
+            pid = sessionPid.takeIf { it > 0 },
             strategies = strategies.map { strategy ->
                 HookStrategyDiagnostic(
                     name = strategy.name,

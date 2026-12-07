@@ -1,5 +1,6 @@
 package ua.polodarb.gmsflags.data.phenotype.root.hooks
 
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import io.requery.android.database.sqlite.SQLiteDatabase
 import java.io.File
@@ -9,11 +10,6 @@ import ua.polodarb.gmsflags.data.phenotype.root.parcel.HookStrategyDiagnosticPar
 import ua.polodarb.xposed.info.HookDiagnosticContract
 import ua.polodarb.xposed.info.XposedConstants
 
-/**
- * The credential-protected runtime directory for [dataDirectory], the one a target can only read
- * once the device has been unlocked, first; its device-protected twin - readable from the moment
- * the target's process starts - second.
- */
 internal fun runtimeDirectoryCandidates(dataDirectory: String): List<File> = listOf(
     File(dataDirectory, XposedConstants.XPOSED_DIR),
     File(dataDirectory.replace("/user/", "/user_de/"), XposedConstants.XPOSED_DIR),
@@ -22,37 +18,50 @@ internal fun runtimeDirectoryCandidates(dataDirectory: String): List<File> = lis
 internal class HookDiagnosticsReader(
     private val packageManager: PackageManager,
     private val pairipCoreDetector: PairipCoreDetector = PairipCoreDetector(),
+    private val livePidReader: LivePidReader = ProcLivePidReader(),
 ) {
-    fun read(androidPackageNames: List<String>): List<HookDiagnosticSnapshotParcel> =
-        androidPackageNames.distinct().mapNotNull(::readTarget)
+    fun read(androidPackageNames: List<String>): List<HookDiagnosticSnapshotParcel> {
+        val applications = androidPackageNames.distinct().mapNotNull { androidPackageName ->
+            runCatching { packageManager.getApplicationInfo(androidPackageName, 0) }.getOrNull()
+        }
+        val mainProcesses = applications.associateWith { MainProcess(it.packageName, it.uid) }
+        val livePids = livePidReader.read(mainProcesses.values.toSet())
+        return applications.map { applicationInfo ->
+            readTarget(applicationInfo, livePids[mainProcesses.getValue(applicationInfo)])
+        }
+    }
 
-    private fun readTarget(androidPackageName: String): HookDiagnosticSnapshotParcel? {
-        val applicationInfo = runCatching {
-            packageManager.getApplicationInfo(androidPackageName, 0)
-        }.getOrNull() ?: return null
+    private fun readTarget(
+        applicationInfo: ApplicationInfo,
+        livePid: Int?,
+    ): HookDiagnosticSnapshotParcel {
+        val androidPackageName = applicationInfo.packageName
         val dataDirectory = applicationInfo.dataDir
         val compatibilityWarnings = buildList {
             if (pairipCoreDetector.isPresent(applicationInfo)) {
                 add(HookDiagnosticContract.COMPATIBILITY_WARNING_PAIRIP_CORE)
             }
         }
-        // A target that starts before the first unlock after a reboot can only write its session
-        // to device-protected storage, since credential-protected storage isn't readable yet - see
-        // XposedRuntimeDirectory. The session reflecting what that process actually has loaded can
-        // therefore live in either location, regardless of which one is checked here first.
         val runtimeDirectories = runtimeDirectoryCandidates(dataDirectory)
-
+        val configuredDirectory = runtimeDirectories.first()
         val overrideCount = readOverrideCount(
-            File(runtimeDirectories.first(), XposedConstants.RUNTIME_OVERRIDES_DB_FILE_NAME)
+            File(configuredDirectory, XposedConstants.RUNTIME_OVERRIDES_DB_FILE_NAME)
         )
+        val overridesPaused = File(
+            configuredDirectory,
+            XposedConstants.OVERRIDES_PAUSED_FILE_NAME,
+        ).isFile
         val diagnosticsFiles = runtimeDirectories.map { directory ->
             File(directory, XposedConstants.HOOK_DIAGNOSTICS_DB_FILE_NAME)
         }
         val sessionAndFile = diagnosticsFiles
-            .mapNotNull { file -> readLatestSession(file, androidPackageName)?.let { it to file } }
+            .mapNotNull { file ->
+                readLatestSession(file, androidPackageName, livePid)?.let { it to file }
+            }
             .maxWithOrNull(
                 compareBy(
                     { (row, _) -> row.processName == androidPackageName },
+                    { (row, _) -> livePid != null && row.pid == livePid },
                     { (row, _) -> row.startedAt },
                 )
             )
@@ -63,6 +72,9 @@ internal class HookDiagnosticsReader(
                 currentOverrideCount = overrideCount,
                 hasSession = false,
                 processName = "",
+                sessionPid = 0,
+                livePid = livePid ?: 0,
+                overridesPaused = overridesPaused,
                 versionCode = 0,
                 startedAt = 0,
                 updatedAt = 0,
@@ -78,7 +90,11 @@ internal class HookDiagnosticsReader(
                 androidPackageName = androidPackageName,
                 currentOverrideCount = overrideCount,
                 strategies = readStrategies(diagnosticsFile, session.sessionId),
-            ).toParcel(compatibilityWarnings)
+            ).toParcel(
+                compatibilityWarnings = compatibilityWarnings,
+                livePid = livePid,
+                overridesPaused = overridesPaused,
+            )
         }
     }
 
@@ -92,16 +108,19 @@ internal class HookDiagnosticsReader(
     private fun readLatestSession(
         file: File,
         mainProcessName: String,
+        livePid: Int?,
     ): SessionRow? = readDatabase(file) { database ->
         database.rawQuery(
             """
             SELECT session_id, process_name, version_code, started_at, updated_at,
-                   override_count, state, error
+                   override_count, state, error, pid
             FROM ${XposedConstants.HOOK_DIAGNOSTICS_SESSION_TABLE}
-            ORDER BY CASE WHEN process_name = ? THEN 0 ELSE 1 END, started_at DESC
+            ORDER BY CASE WHEN process_name = ? THEN 0 ELSE 1 END,
+                     CASE WHEN pid = ? THEN 0 ELSE 1 END,
+                     started_at DESC
             LIMIT 1
             """.trimIndent(),
-            arrayOf(mainProcessName),
+            arrayOf(mainProcessName, (livePid ?: NO_PID).toString()),
         ).use { cursor ->
             if (!cursor.moveToFirst()) return@use null
             SessionRow(
@@ -113,6 +132,7 @@ internal class HookDiagnosticsReader(
                 loadedOverrideCount = cursor.getInt(5),
                 state = cursor.getString(6),
                 error = cursor.getString(7),
+                pid = cursor.getInt(8),
             )
         }
     }
@@ -151,11 +171,16 @@ internal class HookDiagnosticsReader(
         }.getOrNull()
     }
 
+    private companion object {
+        const val NO_PID = -1
+    }
+
     private data class SessionRow(
         val sessionId: String,
         val androidPackageName: String = "",
         val currentOverrideCount: Int = 0,
         val processName: String,
+        val pid: Int,
         val versionCode: Long,
         val startedAt: Long,
         val updatedAt: Long,
@@ -164,11 +189,18 @@ internal class HookDiagnosticsReader(
         val error: String?,
         val strategies: List<HookStrategyDiagnosticParcel> = emptyList(),
     ) {
-        fun toParcel(compatibilityWarnings: List<String>) = HookDiagnosticSnapshotParcel(
+        fun toParcel(
+            compatibilityWarnings: List<String>,
+            livePid: Int?,
+            overridesPaused: Boolean,
+        ) = HookDiagnosticSnapshotParcel(
             androidPackageName = androidPackageName,
             currentOverrideCount = currentOverrideCount,
             hasSession = true,
             processName = processName,
+            sessionPid = pid,
+            livePid = livePid ?: 0,
+            overridesPaused = overridesPaused,
             versionCode = versionCode,
             startedAt = startedAt,
             updatedAt = updatedAt,

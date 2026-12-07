@@ -12,17 +12,17 @@ class RootTargetProcessRestarterTest {
     fun `stops a validated package exactly once`() = runBlocking {
         val executor = RecordingExecutor()
 
-        val result = RootTargetProcessRestarter(executor).restart("com.google.android.apps.test")
+        val result = RootTargetProcessRestarter(executor, userId = 0).restart("com.google.android.apps.test")
 
         assertTrue(result.isSuccess)
-        assertEquals(listOf("am force-stop com.google.android.apps.test"), executor.commands)
+        assertEquals(listOf("am force-stop --user 0 com.google.android.apps.test"), executor.commands)
     }
 
     @Test
     fun `rejects shell input before execution`() = runBlocking {
         val executor = RecordingExecutor()
 
-        val result = RootTargetProcessRestarter(executor).restart("com.google.test;reboot")
+        val result = RootTargetProcessRestarter(executor, userId = 0).restart("com.google.test;reboot")
 
         assertTrue(result.isFailure)
         assertTrue(executor.commands.isEmpty())

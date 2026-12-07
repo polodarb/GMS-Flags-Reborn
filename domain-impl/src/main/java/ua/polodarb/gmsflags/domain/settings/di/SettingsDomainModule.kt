@@ -15,6 +15,10 @@ import ua.polodarb.gmsflags.domain.settings.ObserveAnalyticsConsent
 import ua.polodarb.gmsflags.domain.settings.ObserveAnalyticsConsentUseCase
 import ua.polodarb.gmsflags.domain.settings.SetAnalyticsConsent
 import ua.polodarb.gmsflags.domain.settings.SetAnalyticsConsentUseCase
+import ua.polodarb.gmsflags.domain.settings.ObserveRestartAfterBoot
+import ua.polodarb.gmsflags.domain.settings.ObserveRestartAfterBootUseCase
+import ua.polodarb.gmsflags.domain.settings.SetRestartAfterBoot
+import ua.polodarb.gmsflags.domain.settings.SetRestartAfterBootUseCase
 
 val settingsDomainModule = module {
     factory<ObserveOverrideControl> { ObserveOverrideControlUseCase(get()) }
@@ -24,4 +28,6 @@ val settingsDomainModule = module {
     factory<DeleteApplicationOverrides> { DeleteApplicationOverridesUseCase(get()) }
     factory<ObserveAnalyticsConsent> { ObserveAnalyticsConsentUseCase(get()) }
     factory<SetAnalyticsConsent> { SetAnalyticsConsentUseCase(get()) }
+    factory<ObserveRestartAfterBoot> { ObserveRestartAfterBootUseCase(get()) }
+    factory<SetRestartAfterBoot> { SetRestartAfterBootUseCase(get()) }
 }

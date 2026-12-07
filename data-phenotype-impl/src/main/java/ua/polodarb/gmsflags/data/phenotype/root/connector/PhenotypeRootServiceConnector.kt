@@ -4,7 +4,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import com.topjohnwu.superuser.ipc.RootService
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CancellationException
@@ -31,6 +33,7 @@ internal class PhenotypeRootServiceConnector(
     private val operationTimeoutMillis: Long = DEFAULT_ROOT_OPERATION_TIMEOUT_MS,
 ) {
     private val applicationContext = context.applicationContext
+    private val mainHandler = Handler(Looper.getMainLooper())
     private val connectionMutex = Mutex()
     private val operationMutex = Mutex()
 
@@ -68,9 +71,6 @@ internal class PhenotypeRootServiceConnector(
         cachedService?.takeIf { it.asBinder().isBinderAlive }?.let { return@withLock it }
         clearDeadConnection()
 
-        // RootService.bind() below asserts it is called on the main thread, which is not
-        // guaranteed here - a caller with no UI context of its own (WorkManager above all) can
-        // reach this from a background dispatcher.
         val binder = withTimeout(connectionTimeoutMillis) {
             withContext(Dispatchers.Main.immediate) {
                 suspendCancellableCoroutine<IBinder> { continuation ->
@@ -121,7 +121,7 @@ internal class PhenotypeRootServiceConnector(
                     }
                     activeConnection = serviceConnection
                     continuation.invokeOnCancellation {
-                        runCatching { RootService.unbind(serviceConnection) }
+                        unbindOnMainThread(serviceConnection)
                         if (activeConnection === serviceConnection) activeConnection = null
                     }
                     RootService.bind(
@@ -137,10 +137,17 @@ internal class PhenotypeRootServiceConnector(
 
     private fun clearDeadConnection() {
         cachedService = null
-        activeConnection?.let { connection ->
-            runCatching { RootService.unbind(connection) }
-        }
+        activeConnection?.let(::unbindOnMainThread)
         activeConnection = null
+    }
+
+    private fun unbindOnMainThread(connection: ServiceConnection) {
+        val unbind = { runCatching { RootService.unbind(connection) } }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            unbind()
+        } else {
+            mainHandler.post { unbind() }
+        }
     }
 
     private companion object {

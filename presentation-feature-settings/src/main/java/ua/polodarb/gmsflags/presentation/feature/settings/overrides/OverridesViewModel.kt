@@ -10,6 +10,8 @@ import ua.polodarb.gmsflags.domain.settings.RefreshOverrideControl
 import ua.polodarb.gmsflags.domain.settings.SetOverridesPaused
 import ua.polodarb.gmsflags.domain.settings.ObserveAnalyticsConsent
 import ua.polodarb.gmsflags.domain.settings.SetAnalyticsConsent
+import ua.polodarb.gmsflags.domain.settings.ObserveRestartAfterBoot
+import ua.polodarb.gmsflags.domain.settings.SetRestartAfterBoot
 import ua.polodarb.gmsflags.presentation.core.viewmodel.BaseViewModel
 import ua.polodarb.gmsflags.presentation.core.error.ErrorResolver
 import ua.polodarb.gmsflags.analytics.AnalyticsEvent
@@ -22,6 +24,8 @@ internal class OverridesViewModel(
     private val deleteAllOverrides: DeleteAllOverrides,
     observeAnalyticsConsent: ObserveAnalyticsConsent,
     private val setAnalyticsConsent: SetAnalyticsConsent,
+    observeRestartAfterBoot: ObserveRestartAfterBoot,
+    private val setRestartAfterBoot: SetRestartAfterBoot,
     private val analytics: AnalyticsTracker,
     private val errorResolver: ErrorResolver,
 ) : BaseViewModel<OverridesEvent, OverridesState, OverridesEffect>() {
@@ -33,6 +37,9 @@ internal class OverridesViewModel(
             .launchIn(viewModelScope)
         observeAnalyticsConsent()
             .onEach { enabled -> setState { copy(analyticsEnabled = enabled) } }
+            .launchIn(viewModelScope)
+        observeRestartAfterBoot()
+            .onEach { enabled -> setState { copy(restartAfterBootEnabled = enabled) } }
             .launchIn(viewModelScope)
         viewModelScope.launch { refreshOverrideControl() }
     }
@@ -55,6 +62,7 @@ internal class OverridesViewModel(
             OverridesEvent.ConfirmationAccepted -> confirm()
             OverridesEvent.ImportClicked -> setEffect { OverridesEffect.OpenImport }
             is OverridesEvent.AnalyticsConsentToggled -> setAnalyticsConsent(event.enabled)
+            is OverridesEvent.RestartAfterBootToggled -> setRestartAfterBoot(event.enabled)
         }
     }
 

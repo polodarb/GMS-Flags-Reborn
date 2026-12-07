@@ -1,6 +1,7 @@
 package ua.polodarb.gmsflags
 
 import android.app.Application
+import androidx.work.Configuration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -17,7 +18,10 @@ import ua.polodarb.gmsflags.data.network.APP_SIGNATURE_SHA256_QUALIFIER_NAME
 import ua.polodarb.gmsflags.di.appModules
 import ua.polodarb.gmsflags.domain.settings.ObserveAnalyticsConsent
 
-class GmsFlagsApplication : Application() {
+class GmsFlagsApplication : Application(), Configuration.Provider {
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().build()
+
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {

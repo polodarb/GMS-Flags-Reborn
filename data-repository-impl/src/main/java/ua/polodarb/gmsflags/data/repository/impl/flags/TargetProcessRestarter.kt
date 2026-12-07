@@ -10,12 +10,13 @@ internal fun interface TargetProcessRestarter {
 
 internal class RootTargetProcessRestarter(
     private val commandExecutor: RootCommandExecutor,
+    private val userId: Int,
 ) : TargetProcessRestarter {
     override suspend fun restart(androidPackageName: String): Result<Unit> {
         if (!ANDROID_PACKAGE_PATTERN.matches(androidPackageName)) {
             return Result.failure(IllegalArgumentException("Invalid Android package name"))
         }
-        return commandExecutor.execute("am force-stop $androidPackageName").fold(
+        return commandExecutor.execute("am force-stop --user $userId $androidPackageName").fold(
             onSuccess = { result ->
                 if (result.code == 0) Result.success(Unit)
                 else Result.failure(AppError.SystemDataUnavailable())

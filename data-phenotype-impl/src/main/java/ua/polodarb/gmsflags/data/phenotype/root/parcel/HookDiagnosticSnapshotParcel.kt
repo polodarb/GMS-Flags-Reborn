@@ -16,6 +16,9 @@ internal data class HookDiagnosticSnapshotParcel(
     val error: String?,
     val strategies: List<HookStrategyDiagnosticParcel>,
     val compatibilityWarnings: List<String>,
+    val sessionPid: Int,
+    val livePid: Int,
+    val overridesPaused: Boolean,
 ) : Parcelable {
     private constructor(parcel: Parcel) : this(
         androidPackageName = parcel.readString().orEmpty(),
@@ -30,6 +33,9 @@ internal data class HookDiagnosticSnapshotParcel(
         error = parcel.readString(),
         strategies = parcel.createTypedArrayList(HookStrategyDiagnosticParcel.CREATOR).orEmpty(),
         compatibilityWarnings = parcel.createStringArrayList().orEmpty(),
+        sessionPid = parcel.readInt(),
+        livePid = parcel.readInt(),
+        overridesPaused = parcel.readInt() == 1,
     )
 
     override fun writeToParcel(parcel: Parcel, flags: Int) {
@@ -45,6 +51,9 @@ internal data class HookDiagnosticSnapshotParcel(
         parcel.writeString(error)
         parcel.writeTypedList(strategies)
         parcel.writeStringList(compatibilityWarnings)
+        parcel.writeInt(sessionPid)
+        parcel.writeInt(livePid)
+        parcel.writeInt(if (overridesPaused) 1 else 0)
     }
 
     override fun describeContents(): Int = 0

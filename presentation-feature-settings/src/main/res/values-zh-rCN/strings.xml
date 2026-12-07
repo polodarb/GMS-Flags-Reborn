@@ -60,6 +60,8 @@
     <string name="settings_offline_mode_title">离线模式</string>
     <string name="settings_offline_mode_subtitle">GMS Flags 服务器当前不可用。应用、flags 和覆盖项仍可在本机正常使用</string>
     <string name="settings_diagnostics_section">隐私</string>
+    <string name="settings_restart_after_boot_title">重启后重新启动应用</string>
+    <string name="settings_restart_after_boot_description">首次解锁后，重新启动未加载覆盖项的应用以使其生效。键盘等正在使用的应用可能会短暂关闭</string>
     <string name="settings_analytics_title">使用情况与诊断信息</string>
     <string name="settings_analytics_description">分享匿名诊断数据，帮助我们改进应用</string>
     <string name="settings_privacy_policy">隐私政策</string>

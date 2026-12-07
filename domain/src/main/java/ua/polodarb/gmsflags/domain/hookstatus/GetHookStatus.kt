@@ -7,3 +7,7 @@ fun interface GetHookStatus {
 fun interface RestartHookTarget {
     suspend operator fun invoke(androidPackageName: String): Result<Unit>
 }
+
+fun interface RestartStaleHooksAfterBoot {
+    suspend operator fun invoke(): Result<Unit>
+}

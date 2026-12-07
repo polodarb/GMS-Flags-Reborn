@@ -11,6 +11,8 @@ import ua.polodarb.gmsflags.data.repository.flags.FlagOverridesChangeBus
 import ua.polodarb.gmsflags.data.repository.flags.HooksRepository
 import ua.polodarb.gmsflags.data.repository.settings.repository.AnalyticsConsentRepository
 import ua.polodarb.gmsflags.data.repository.impl.settings.repository.AnalyticsConsentRepositoryImpl
+import ua.polodarb.gmsflags.data.repository.impl.settings.repository.BootRestartSettingsRepositoryImpl
+import ua.polodarb.gmsflags.data.repository.settings.repository.BootRestartSettingsRepository
 import ua.polodarb.gmsflags.data.repository.impl.flags.FlagOverridesChangeBusImpl
 import ua.polodarb.gmsflags.data.repository.impl.apps.repository.SupportedApplicationsRepositoryImpl
 import ua.polodarb.gmsflags.data.repository.impl.apps.repository.XposedScopeRepositoryImpl
@@ -98,9 +100,15 @@ val dataRepositoryModule = module {
             userId = Process.myUid() / ANDROID_UIDS_PER_USER,
         )
     }
-    single<TargetProcessRestarter> { RootTargetProcessRestarter(commandExecutor = get()) }
+    single<TargetProcessRestarter> {
+        RootTargetProcessRestarter(
+            commandExecutor = get(),
+            userId = Process.myUid() / ANDROID_UIDS_PER_USER,
+        )
+    }
     single<FlagOverridesChangeBus> { FlagOverridesChangeBusImpl() }
     single<AnalyticsConsentRepository> { AnalyticsConsentRepositoryImpl(get()) }
+    single<BootRestartSettingsRepository> { BootRestartSettingsRepositoryImpl(get()) }
     single<FlagsBackupService> {
         FlagsBackupServiceImpl(
             savedOverrides = get(),

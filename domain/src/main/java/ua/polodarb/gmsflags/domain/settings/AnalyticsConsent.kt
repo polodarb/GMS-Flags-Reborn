@@ -10,3 +10,11 @@ fun interface ObserveAnalyticsConsent {
 fun interface SetAnalyticsConsent {
     operator fun invoke(enabled: Boolean)
 }
+
+fun interface ObserveRestartAfterBoot {
+    operator fun invoke(): StateFlow<Boolean>
+}
+
+fun interface SetRestartAfterBoot {
+    operator fun invoke(enabled: Boolean)
+}

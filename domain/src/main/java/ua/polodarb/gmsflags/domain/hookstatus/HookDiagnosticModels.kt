@@ -5,6 +5,8 @@ data class HookDiagnosticRecord(
     val currentOverrideCount: Int,
     val session: HookSession? = null,
     val compatibilityWarnings: Set<HookCompatibilityWarning> = emptySet(),
+    val livePid: Int? = null,
+    val overridesPaused: Boolean = false,
 )
 
 enum class HookCompatibilityWarning { PairipCore }
@@ -18,6 +20,7 @@ data class HookSession(
     val state: HookSessionState,
     val error: String? = null,
     val strategies: List<HookStrategyDiagnostic> = emptyList(),
+    val pid: Int? = null,
 )
 
 data class HookStrategyDiagnostic(

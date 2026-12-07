@@ -13,6 +13,7 @@ data class OverridesState(
     val busy: Boolean = false,
     val confirmation: OverrideConfirmation? = null,
     val analyticsEnabled: Boolean = true,
+    val restartAfterBootEnabled: Boolean = true,
 ) : ViewState
 
 sealed interface OverridesEvent : ViewEvent {
@@ -22,6 +23,7 @@ sealed interface OverridesEvent : ViewEvent {
     data object ConfirmationAccepted : OverridesEvent
     data object ImportClicked : OverridesEvent
     data class AnalyticsConsentToggled(val enabled: Boolean) : OverridesEvent
+    data class RestartAfterBootToggled(val enabled: Boolean) : OverridesEvent
 }
 
 sealed interface OverridesEffect : ViewSideEffect {
